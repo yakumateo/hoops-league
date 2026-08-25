@@ -1,0 +1,26 @@
+name: CI
+
+# Compila y corre todos los tests en cada push. Sin deploy: el despliegue es manual.
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    name: build & test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # `verify` incluye los tests de integracion (*IT) con Testcontainers.
+      # El runner de GitHub ya trae Docker, que Testcontainers necesita.
+      - name: mvn clean verify
+        run: mvn -B clean verify
