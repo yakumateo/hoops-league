@@ -25,10 +25,19 @@ public class Equipo {
     private final String nombre;
     private final List<Jugador> jugadores;
 
-    public Equipo(UUID id, String nombre) {
+    private Equipo(UUID id, String nombre) {
         this.id = Objects.requireNonNull(id, "id");
         this.nombre = exigirNoVacio(nombre);
         this.jugadores = new ArrayList<>();
+    }
+
+    /**
+     * Crea un equipo nuevo con roster vacío. La creación genera la identidad y valida
+     * las invariantes de alta. La otra puerta de entrada, {@code reconstituir} (Fase 4a),
+     * recibe la identidad y confía en los datos que vienen de la base.
+     */
+    public static Equipo crear(String nombre) {
+        return new Equipo(UUID.randomUUID(), nombre);
     }
 
     /**

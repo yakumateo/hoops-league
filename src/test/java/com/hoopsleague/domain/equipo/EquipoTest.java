@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class EquipoTest {
 
     private Equipo nuevoEquipo() {
-        return new Equipo(UUID.randomUUID(), "Lakers");
+        return Equipo.crear("Lakers");
     }
 
     private Jugador agregar(Equipo equipo, int dorsal) {
