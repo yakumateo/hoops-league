@@ -153,7 +153,7 @@ son válidos sintácticamente pero violan una regla de negocio; **400** para fal
 
 | Código | Regla | HTTP |
 |---|---|---|
-| `dorsal-ocupado` | RN-03 | 409 |
+| `dorsal-ocupado` | RN-03 (unicidad entre activos) | 409 |
 | `roster-completo` | RN-04 | 409 |
 | `documento-ya-activo` | RN-11 | 409 |
 | `conflicto-de-agenda` | RN-02 | 409 |
@@ -163,7 +163,7 @@ son válidos sintácticamente pero violan una regla de negocio; **400** para fal
 | `fecha-en-el-pasado` | RN-06 | 422 |
 | `marcador-empatado` | RN-07 | 422 |
 | `nombre-equipo-duplicado` | — | 409 |
-| `datos-invalidos` | — | 400 |
+| `datos-invalidos` | RN-03 (rango del dorsal), formato | 400 |
 | `*-no-encontrado` | — | 404 |
 
 ---
@@ -209,6 +209,35 @@ Reglas duras:
 - **Cada commit debe compilar y pasar los tests.**
 - Los tests van en el mismo commit que la funcionalidad, o en el inmediato siguiente. Nunca todos al final.
 - Prohibidos los mensajes tipo `fixes`, `wip`, `final version`, `cambios`.
+
+---
+
+## Notas para la Fase 3 (persistencia y aplicación)
+
+Decisiones tomadas en la Fase 2 que la Fase 3 debe respetar para no romper la encapsulación
+que ya se construyó:
+
+- **Reconstitución ≠ creación.** Los constructores de los agregados crean instancias *nuevas*
+  (roster vacío, ids nuevos) y validan invariantes. El adaptador JPA necesita un segundo camino
+  de entrada, explícito y separado: `Equipo.reconstituir(id, nombre, jugadores)` que **no revalida**
+  (los datos vienen de la base, donde ya se validaron al escribirse). Es el único punto por el que
+  un agregado entra al sistema sin pasar por las reglas de alta. Definirlo así evita que aparezca
+  un setter de emergencia para poder cargar un equipo con jugadores existentes.
+
+- **RN-11 se consulta global e incluye el propio equipo.** "Un documento no puede estar activo en
+  dos equipos" no basta si la consulta mira solo *los otros* equipos: el mismo documento entraría
+  dos veces en el mismo equipo con dorsales distintos, y solo lo atraparía el índice único de la
+  base como un 500 en vez del `documento-ya-activo` (409). `RosterService` debe consultar toda la
+  liga, el equipo destino incluido.
+
+- **`cambiarDorsal` va en `Equipo`, nunca como setter en `Jugador`.** Cuando llegue la actualización
+  de jugador (endpoint `PUT`), la reasignación de dorsal es una operación de la raíz: la unicidad
+  entre activos (RN-03) es una invariante del agregado y solo la raíz puede verla. Un setter de
+  dorsal en `Jugador` la esquivaría.
+
+- **RN-03 tiene dos dueños y dos códigos.** El rango (0–99) lo garantiza el VO `Dorsal` al
+  construirse → `datos-invalidos` (400). La unicidad entre activos la garantiza el agregado
+  `Equipo` → `dorsal-ocupado` (409). Es la misma regla del negocio con dos fronteras distintas.
 
 ---
 
