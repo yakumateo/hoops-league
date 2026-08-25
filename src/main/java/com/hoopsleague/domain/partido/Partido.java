@@ -57,6 +57,19 @@ public class Partido {
         return new Partido(UUID.randomUUID(), equipoLocalId, equipoVisitanteId, fecha);
     }
 
+    /**
+     * Reconstitución desde la base (Fase 4a). Recibe la identidad y el estado ya persistido y
+     * no revalida: RN-01 y RN-06 se comprobaron al programar y la base los respalda. Restaura
+     * el estado, el marcador y el motivo tal como salieron.
+     */
+    public static Partido reconstituir(PartidoSnapshot s) {
+        Partido partido = new Partido(s.id(), s.equipoLocalId(), s.equipoVisitanteId(), s.fecha());
+        partido.estado = s.estado();
+        partido.marcador = s.marcador();
+        partido.motivoSuspension = s.motivoSuspension();
+        return partido;
+    }
+
     /** PROGRAMADO → EN_CURSO. */
     public void iniciar() {
         exigirEstado(EstadoPartido.PROGRAMADO, "iniciar");

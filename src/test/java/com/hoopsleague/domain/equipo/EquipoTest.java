@@ -1,5 +1,6 @@
 package com.hoopsleague.domain.equipo;
 
+import com.hoopsleague.domain.shared.DatosInvalidosException;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -11,11 +12,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class EquipoTest {
 
     private Equipo nuevoEquipo() {
-        return Equipo.crear("Lakers");
+        return Equipo.crear("Lakers", "Los Angeles");
     }
 
     private Jugador agregar(Equipo equipo, int dorsal) {
-        return equipo.agregarJugador("Jugador " + dorsal, "DOC-" + dorsal, Dorsal.de(dorsal), Posicion.BASE);
+        return equipo.agregarJugador(
+                "Jugador " + dorsal, "Apellido " + dorsal, "DOC-" + dorsal, Dorsal.de(dorsal), Posicion.BASE, 190);
     }
 
     @Test
@@ -92,5 +94,44 @@ class EquipoTest {
         Equipo equipo = nuevoEquipo();
 
         assertThrows(JugadorNoEncontradoException.class, () -> equipo.darDeBaja(UUID.randomUUID()));
+    }
+
+    // ── HU-05: actualización de jugador (reasignación de dorsal desde la raíz) ─
+
+    @Test
+    void rechaza_actualizar_a_un_dorsal_ocupado_por_otro_activo() {
+        Equipo equipo = nuevoEquipo();
+        agregar(equipo, 10);
+        Jugador otro = agregar(equipo, 23);
+
+        assertThrows(DorsalOcupadoException.class, () ->
+                equipo.actualizarJugador(otro.id(), "Nuevo", "Nombre", Posicion.ALERO, 200, Dorsal.de(10)));
+    }
+
+    @Test
+    void aceptar_asignar_el_mismo_dorsal_que_ya_tenia() {
+        Equipo equipo = nuevoEquipo();
+        Jugador jugador = agregar(equipo, 23);
+
+        // no colisiona consigo mismo
+        assertDoesNotThrow(() ->
+                equipo.actualizarJugador(jugador.id(), "Nuevo", "Nombre", Posicion.PIVOT, 205, Dorsal.de(23)));
+        assertEquals(Dorsal.de(23), jugador.dorsal());
+        assertEquals("Nuevo", jugador.nombre());
+    }
+
+    // ── Invariantes de formato de los campos nuevos ──────────────────────────
+
+    @Test
+    void rechaza_crear_un_equipo_sin_ciudad() {
+        assertThrows(DatosInvalidosException.class, () -> Equipo.crear("Bulls", "  "));
+    }
+
+    @Test
+    void rechaza_una_altura_fuera_de_rango() {
+        Equipo equipo = nuevoEquipo();
+
+        assertThrows(DatosInvalidosException.class, () ->
+                equipo.agregarJugador("Alto", "Mucho", "DOC-X", Dorsal.de(7), Posicion.PIVOT, 300));
     }
 }
