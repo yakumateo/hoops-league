@@ -70,8 +70,6 @@ workspace "hoops-league" "Sistema de gestión de una liga amateur de básquetbol
                 equipoRepositoryAdapter = component "EquipoRepositoryAdapter" "Implementa el puerto EquipoRepository. Traduce entre el agregado y el modelo de persistencia." "Spring Data JPA"
 
                 partidoRepositoryAdapter = component "PartidoRepositoryAdapter" "Implementa el puerto PartidoRepository." "Spring Data JPA"
-
-                tablaQueryAdapter = component "TablaPosicionesQueryAdapter" "Consulta SQL de solo lectura sobre partidos finalizados. No reconstruye agregados." "JDBC"
             }
 
             db = container "Base de datos" "Persiste equipos, rosters y partidos. Respalda las invariantes con restricciones e índices parciales." "PostgreSQL 16" {
@@ -106,12 +104,13 @@ workspace "hoops-league" "Sistema de gestión de una liga amateur de básquetbol
         rosterService -> equipoRepositoryAdapter "Persiste vía puerto EquipoRepository"
         partidoService -> partidoRepositoryAdapter "Persiste vía puerto PartidoRepository"
         partidoService -> equipoRepositoryAdapter "Consulta vía puerto EquipoRepository"
-        tablaQuery -> tablaQueryAdapter "Consulta la proyección de lectura"
+        // La tabla se calcula en Java sobre los puertos existentes: no hay proyección SQL dedicada.
+        tablaQuery -> equipoRepositoryAdapter "Lee equipos vía puerto EquipoRepository"
+        tablaQuery -> partidoRepositoryAdapter "Lee partidos finalizados vía puerto PartidoRepository"
 
         // Salida → base de datos
         equipoRepositoryAdapter -> db "Lee y escribe" "JDBC"
         partidoRepositoryAdapter -> db "Lee y escribe" "JDBC"
-        tablaQueryAdapter -> db "Lee" "JDBC"
 
         // Manejo transversal de errores
         manejadorErrores -> agregadoEquipo "Traduce sus excepciones a problem+json"
