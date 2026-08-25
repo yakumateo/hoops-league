@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: hoops-league
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+---
+# Perfil dev: PostgreSQL local (docker compose up -d db)
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hoops
+    username: hoops
+    password: hoops
+  jpa:
+    show-sql: true
+
+---
+# Perfil prod: credenciales por variables de entorno (Cloud Run + Neon)
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    show-sql: false
