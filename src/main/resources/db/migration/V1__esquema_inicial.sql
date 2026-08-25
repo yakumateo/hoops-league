@@ -5,6 +5,7 @@
 CREATE TABLE equipos (
     id     UUID         PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
+    ciudad VARCHAR(100) NOT NULL,
     CONSTRAINT uq_equipos_nombre UNIQUE (nombre)
 );
 
@@ -12,12 +13,16 @@ CREATE TABLE jugadores (
     id        UUID         PRIMARY KEY,
     equipo_id UUID         NOT NULL REFERENCES equipos (id),
     nombre    VARCHAR(100) NOT NULL,
+    apellido  VARCHAR(100) NOT NULL,
     documento VARCHAR(50)  NOT NULL,
     dorsal    SMALLINT     NOT NULL,
     posicion  VARCHAR(20)  NOT NULL,
+    altura_cm SMALLINT,
     activo    BOOLEAN      NOT NULL DEFAULT TRUE,
     -- RN-03: dorsal entre 0 y 99
-    CONSTRAINT chk_jugadores_dorsal CHECK (dorsal BETWEEN 0 AND 99)
+    CONSTRAINT chk_jugadores_dorsal CHECK (dorsal BETWEEN 0 AND 99),
+    -- altura opcional, pero si se registra debe ser plausible
+    CONSTRAINT chk_jugadores_altura CHECK (altura_cm IS NULL OR altura_cm BETWEEN 100 AND 260)
 );
 
 -- RN-03: dorsal unico entre los jugadores activos de un mismo equipo (indice parcial)
