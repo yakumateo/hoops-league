@@ -15,7 +15,8 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: 8080
+  # Render (y otros PaaS) inyectan el puerto por la variable PORT; en local cae a 8080.
+  port: ${PORT:8080}
 
 springdoc:
   swagger-ui:
@@ -33,16 +34,3 @@ spring:
     password: hoops
   jpa:
     show-sql: true
-
----
-# Perfil prod: credenciales por variables de entorno (Cloud Run + Neon)
-spring:
-  config:
-    activate:
-      on-profile: prod
-  datasource:
-    url: ${DATABASE_URL}
-    username: ${DATABASE_USER}
-    password: ${DATABASE_PASSWORD}
-  jpa:
-    show-sql: false

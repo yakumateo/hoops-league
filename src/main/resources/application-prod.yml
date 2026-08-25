@@ -1,0 +1,19 @@
+# Perfil prod: se activa con SPRING_PROFILES_ACTIVE=prod.
+# Toda la configuracion sensible viene del entorno; nada de credenciales en el repo.
+#
+# DATABASE_URL debe ser una URL JDBC completa, p. ej.:
+#   jdbc:postgresql://<host>/<db>?sslmode=require
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    show-sql: false
+    hibernate:
+      # La base la construyen y versionan las migraciones Flyway; Hibernate solo valida
+      # que el esquema mapeado coincida. Nunca modifica el esquema.
+      ddl-auto: validate
+  flyway:
+    # Las migraciones corren al arrancar, antes de que Hibernate valide.
+    enabled: true
