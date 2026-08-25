@@ -12,3 +12,7 @@ Thumbs.db
 
 ### Logs ###
 *.log
+
+### Notas privadas del proyecto (viven en ~/hoops-notas) ###
+CLAUDE.md
+criterios-de-aceptacion.md
