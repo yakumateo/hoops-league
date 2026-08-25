@@ -41,3 +41,19 @@ Las reglas viven en el dominio; la base actúa como red de seguridad. La migraci
 RN-01, RN-03, RN-07, RN-11 y RN-12 (ver `src/main/resources/db/migration`). RN-02 y RN-05
 necesitan consultar información fuera del agregado que se modifica, así que viven en la capa de
 aplicación, no en la base.
+
+## Limitaciones conocidas
+
+Límites deliberados del MVP, con la consecuencia que los motiva. L-2 a L-4 son además exclusiones
+de alcance documentadas en `CLAUDE.md` (§ Fuera de alcance).
+
+- **L-1 · Sin hora de inicio de partido.** `partidos.fecha` es `DATE` (ver arriba): RN-02 opera a
+  nivel día. Programar por horario exigiría redefinir RN-02 y pasar a `TIMESTAMP`.
+- **L-2 · Resultados inmutables.** Una vez `FINALIZADO`, el marcador no se corrige. Corregir un
+  resultado ya registrado obligaría a recalcular la tabla y a auditar el cambio.
+- **L-3 · Una sola temporada.** No hay modelo de temporadas múltiples ni de arrastre entre ellas.
+- **L-4 · Sin autenticación ni autorización.** La API asume un único administrador de confianza.
+- **L-5 · Un partido solo puede suspenderse desde `PROGRAMADO`.** En una liga real un partido en
+  curso también se suspende (lluvia, corte de luz), pero eso requiere decidir qué pasa con el
+  marcador parcial (que además podría estar empatado, cosa que el VO `Marcador` prohíbe) y con la
+  reprogramación — fuera del alcance del MVP.

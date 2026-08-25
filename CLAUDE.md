@@ -212,28 +212,41 @@ Reglas duras:
 
 ---
 
-## Notas para la Fase 3 (persistencia y aplicación)
+## Notas para la Fase 4 (infraestructura)
 
-Decisiones tomadas en la Fase 2 que la Fase 3 debe respetar para no romper la encapsulación
-que ya se construyó:
+La infraestructura va en tres sub-fases, cada una con su revisión: **4a persistencia**,
+**4b aplicación**, **4c REST**. No hacerla de un solo golpe: el objetivo del proyecto es poder
+defender cada línea, no acumular código correcto imposible de revisar.
 
-- **Reconstitución ≠ creación.** Los constructores de los agregados crean instancias *nuevas*
-  (roster vacío, ids nuevos) y validan invariantes. El adaptador JPA necesita un segundo camino
-  de entrada, explícito y separado: `Equipo.reconstituir(id, nombre, jugadores)` que **no revalida**
-  (los datos vienen de la base, donde ya se validaron al escribirse). Es el único punto por el que
-  un agregado entra al sistema sin pasar por las reglas de alta. Definirlo así evita que aparezca
-  un setter de emergencia para poder cargar un equipo con jugadores existentes.
+Decisiones del dominio (Fases 2–3) que la Fase 4 debe respetar para no romper la encapsulación:
 
-- **RN-11 se consulta global e incluye el propio equipo.** "Un documento no puede estar activo en
-  dos equipos" no basta si la consulta mira solo *los otros* equipos: el mismo documento entraría
-  dos veces en el mismo equipo con dorsales distintos, y solo lo atraparía el índice único de la
-  base como un 500 en vez del `documento-ya-activo` (409). `RosterService` debe consultar toda la
-  liga, el equipo destino incluido.
+- **Identidad: creación genera, reconstitución recibe.** `Equipo.crear(nombre)` y
+  `Partido.programar(...)` generan el UUID. La segunda puerta de entrada, `reconstituir(...)` (4a),
+  recibe la identidad y el estado ya persistido y **no revalida** (los datos vienen de la base,
+  donde se validaron al escribirse). Constructores privados: son las únicas dos puertas. Evita que
+  aparezca un setter de emergencia para cargar un agregado existente.
 
-- **`cambiarDorsal` va en `Equipo`, nunca como setter en `Jugador`.** Cuando llegue la actualización
-  de jugador (endpoint `PUT`), la reasignación de dorsal es una operación de la raíz: la unicidad
-  entre activos (RN-03) es una invariante del agregado y solo la raíz puede verla. Un setter de
-  dorsal en `Jugador` la esquivaría.
+- **(4a) Round-trip con roster mixto.** El mapper debe preservar los jugadores dados de baja en la
+  ida *y* en la vuelta. Si filtra por activos en algún punto, se pierde historial en silencio y
+  ningún test unitario lo detecta. Por eso el test de integración de 4a hace ida y vuelta de un
+  `Equipo` con roster **mixto** (activos + bajas) y verifica que vuelve idéntico.
+
+- **(4a) RN-03 bajo concurrencia.** La verificación en memoria es optimista: dos altas simultáneas
+  con el mismo dorsal la pasan las dos y una revienta contra el índice parcial de Postgres. El
+  adaptador debe capturar esa violación de constraint y relanzarla como `DorsalOcupadoException`
+  (→ 409); si no, el usuario recibe un 500. La base es la que realmente serializa; el índice parcial
+  no es decorativo. Lo mismo aplica a RN-11 (`documento-ya-activo`) y al nombre de equipo duplicado.
+
+- **(4b) RN-11 se consulta global e incluye el propio equipo.** "Un documento no puede estar activo
+  en dos equipos" no basta si la consulta mira solo *los otros* equipos: el mismo documento entraría
+  dos veces en el mismo equipo con dorsales distintos, y solo lo atraparía el índice único como un
+  500 en vez del `documento-ya-activo` (409). `RosterService` consulta toda la liga, el equipo
+  destino incluido.
+
+- **(4b/4c) `cambiarDorsal` va en `Equipo`, nunca como setter en `Jugador`.** Cuando llegue la
+  actualización de jugador (HU-05, `PUT`), la reasignación de dorsal es una operación de la raíz:
+  la unicidad entre activos (RN-03) es una invariante del agregado y solo la raíz puede verla.
+  Asignar el dorsal que el jugador **ya tenía** se acepta (no colisiona consigo mismo).
 
 - **RN-03 tiene dos dueños y dos códigos.** El rango (0–99) lo garantiza el VO `Dorsal` al
   construirse → `datos-invalidos` (400). La unicidad entre activos la garantiza el agregado
